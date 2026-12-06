@@ -2,11 +2,30 @@ import { estimateMinutes, haversineKm, type LatLon, type Mode, type Route } from
 
 /**
  * Street-following paths from the free OSRM servers run by FOSSGIS, the same
- * ones openstreetmap.org uses for its own directions. No key; fair use only,
- * so we ask once per route and cache. If it fails we keep the straight lines.
+ * ones openstreetmap.org uses for its own directions. No key; fair use only:
+ * at most one request a second, one request per route, cached by URL. If it
+ * fails we keep the straight lines.
  * Policy: https://routing.openstreetmap.de/about.html
  */
 const BASE = "https://routing.openstreetmap.de";
+
+/**
+ * FOSSGIS allows at most one request per second. The extra 100 ms keeps timer
+ * jitter from landing two requests 999 ms apart (seen in the browser at 1000).
+ */
+export const MIN_REQUEST_GAP_MS = 1100;
+let nextSlot = 0;
+
+/**
+ * Wait for the next free one-second slot. Slots are claimed synchronously, so
+ * callers that arrive together still go out at least a second apart.
+ */
+function takeSlot(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot);
+  nextSlot = at + MIN_REQUEST_GAP_MS;
+  return at > now ? new Promise((resolve) => setTimeout(resolve, at - now)) : Promise.resolve();
+}
 
 const PROFILE: Record<Mode, string> = {
   walk: "routed-foot",
@@ -31,6 +50,8 @@ function fetchRoad(mode: Mode, path: LatLon[]): Promise<RoadResult | null> {
   let hit = cache.get(url);
   if (!hit) {
     hit = (async () => {
+      await takeSlot();
+      // The 8 s timeout starts once the request actually goes out.
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
       try {

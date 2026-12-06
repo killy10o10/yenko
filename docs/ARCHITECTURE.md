@@ -18,22 +18,24 @@ flowchart LR
         UI[React UI]
         MAP[MapLibre GL map]
         CORE[Route engine<br/>src/core]
-        STORE[(IndexedDB<br/>progress, cached city data)]
+        STORE[(localStorage<br/>progress)]
+        SW[(Service worker cache<br/>app, city data, tiles)]
     end
     TILES[OpenFreeMap<br/>vector tiles]
     CITY[/public/data/accra.json/]
-    ROUTER[OSRM / OpenRouteService<br/>optional road geometry]
-    GEO[Photon / Nominatim<br/>optional search]
+    ROUTER[FOSSGIS OSRM<br/>street paths, ≤ 1 req/s]
+    GEO[Photon / Nominatim<br/>future search box]
 
     U --> UI
     UI --> MAP
     UI --> CORE
-    CORE --> STORE
     UI --> STORE
     MAP --> TILES
     UI -. first load .-> CITY
-    UI -. Phase 2 .-> ROUTER
-    UI -. Phase 2 .-> GEO
+    CITY -.-> SW
+    TILES -.-> SW
+    UI -. once per route .-> ROUTER
+    UI -. not built yet .-> GEO
 ```
 
 ## Data pipeline (offline, run by a developer)
@@ -56,9 +58,9 @@ table later) can feed the app without touching the engine.
 | Layer | Folder | Depends on | Purpose |
 |-------|--------|-----------|---------|
 | Core | `src/core` | nothing | Types, geo maths, scoring, route generation. Pure functions, fully unit tested. |
-| Data | `src/data` | core | Load a city file, cache it, filter by bounds, category registry. |
-| Map | `src/map` | core, MapLibre | Render the map, stops and route lines. |
-| UI | `src/ui` | all above, React | Screens: pick interests, see routes, walk a route, progress. |
+| Data | `src/data` | core | Load a city file, category registry, copy, progress storage, street paths from the router. |
+| Map | `src/map` | core, MapLibre | Render the map, stops, route lines and credits. |
+| UI | `src/features`, `src/components` | all above, React | Screens: pick interests, see routes, walk a route, progress. shadcn/ui parts live in `src/components/ui`. |
 | App | `src/App.tsx` | ui | Wiring and routing between screens. |
 
 Dependency direction is strictly downward. The core never imports React.
@@ -82,18 +84,22 @@ sequenceDiagram
     C->>C: select stops per interest within budget
     C->>C: order stops (nearest neighbour + 2-opt)
     C-->>UI: Route[] (2–3 variants)
-    UI->>M: draw stops + polyline
+    UI->>M: draw stops + dashed straight lines
+    UI->>D: routeOnStreets(route), one at a time, ≥ 1 s apart
+    D-->>UI: street path from FOSSGIS OSRM (or null: keep the dashed lines)
+    UI->>M: redraw along the streets
     U->>UI: start route, check off stops
-    UI->>D: save progress (IndexedDB)
+    UI->>D: save progress (localStorage)
 ```
 
 ## Offline and low-data behaviour
 
 - Service worker (`vite-plugin-pwa`) precaches the app shell.
 - City JSON is cached on first load with a stale-while-revalidate strategy.
-- Map tiles are cached by MapLibre's own tile cache for the session; whole-city
-  offline tiles (PMTiles) are a Phase 3 feature.
-- Route generation never needs the network.
+- Map tiles you've seen are cached by the service worker (cache-first, 14
+  days); whole-city offline tiles (PMTiles) are a Phase 3 feature.
+- Route generation never needs the network. Street paths do; offline, routes
+  keep their dashed straight lines.
 - Progress is stored locally. Nothing is lost if the user is offline for a week.
 
 ## Phase 3 backend (sketch)

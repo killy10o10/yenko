@@ -14,8 +14,8 @@ has a free, open equivalent that is good enough for Ghana's major cities:
 |------|--------|--------|
 | Places / POIs | Places API | OpenStreetMap via Overpass (bulk, offline) |
 | Map tiles | Maps JS | MapLibre GL + OpenFreeMap vector tiles |
-| Routing | Directions API | OSRM / OpenRouteService / Valhalla |
-| Geocoding | Geocoding API | Nominatim / Photon |
+| Routing | Directions API | OSRM / OpenRouteService / Valhalla (FOSSGIS OSRM today, see ADR-008) |
+| Geocoding | Geocoding API | Nominatim / Photon, for a future search box (none today: GPS or a tap on the map) |
 
 Trade-off: OSM coverage in Ghana is uneven outside Accra, Kumasi and a few other
 cities, and quality (opening hours, phone numbers) is thinner than Google's. We
@@ -29,7 +29,8 @@ Everything the MVP needs can run on the phone:
 
 - POI data is a per-city JSON file (hundreds of KB) fetched once and cached.
 - Route generation is pure TypeScript and runs locally in milliseconds.
-- Progress (completed routes, familiarity) lives in IndexedDB.
+- Progress (completed routes, familiarity) lives on the phone: localStorage
+  today, IndexedDB once it grows (see the roadmap).
 
 A backend arrives only with features that need one: accounts, leaderboards,
 shared routes, community corrections. Those go on a free tier (Supabase first
@@ -97,8 +98,9 @@ scaled by a per-mode detour factor (~1.4 for walking) so time budgets are
 honest. After generation, each route is sent once to the free FOSSGIS OSRM
 servers (`routing.openstreetmap.de`, the ones openstreetmap.org uses) for the
 real street path, distance and time. If it fails, the dashed straight-line
-estimate stays. Requests are sequential and cached to respect the fair-use
-policy. A card says plainly when following the streets pushes a route past
+estimate stays. To respect the usage policy, requests are sequential, at
+least a second apart and cached, and the map credits FOSSGIS with a "Fix the
+map" link to openstreetmap.org/fixthemap. A card says plainly when following the streets pushes a route past
 the time the user asked for.
 
 ## ADR-005: Mobile distribution via PWA first, Capacitor later
