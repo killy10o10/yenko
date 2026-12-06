@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import maplibregl, { type Map as MlMap, type PaddingOptions } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import type { LatLon, Route } from "@/core";
 import { CATEGORY_BY_ID } from "@/data/categories";
+import { SHEET_SNAPS } from "@/features/layout/Panel";
 import type { Theme } from "@/lib/theme";
 import { currentPalette, PALETTE_HEX } from "@/lib/palette";
 
@@ -11,6 +12,15 @@ const STYLES: Record<Theme, string> = {
   light: "https://tiles.openfreemap.org/styles/positron",
   dark: "https://tiles.openfreemap.org/styles/dark",
 };
+
+/**
+ * Credits the basemap style doesn't carry. FOSSGIS asks apps that use its
+ * router to credit it and link to "fix the map":
+ * https://routing.openstreetmap.de/about.html
+ */
+const CREDITS =
+  'Routing <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a>' +
+  ' · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a>';
 
 interface Props {
   center: LatLon;
@@ -48,7 +58,9 @@ export function MapView({ center, origin, route, checked = [], nextId, theme, pa
       style: STYLES[theme],
       center: [center.lon, center.lat],
       zoom: 13.5,
-      attributionControl: { compact: true },
+      // Compact starts expanded and folds into the (i) button once the map is
+      // dragged, which the OSMF attribution guidelines allow.
+      attributionControl: { compact: true, customAttribution: CREDITS },
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     m.on("click", (e) => pickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng }));
@@ -141,7 +153,13 @@ export function MapView({ center, origin, route, checked = [], nextId, theme, pa
   // MapLibre's stylesheet forces position: relative on its container, so the
   // positioned wrapper is a separate element.
   return (
-    <div className="absolute inset-0">
+    // On phones the sheet covers the bottom of the map; --yk-sheet lets the
+    // zoom buttons and credits sit just above it (see index.css).
+    <div
+      className="absolute inset-0"
+      data-panel={panel}
+      style={{ "--yk-sheet": `${SHEET_SNAPS[0] * 100}dvh` } as CSSProperties}
+    >
       <div ref={el} className="h-full w-full" />
     </div>
   );
@@ -149,7 +167,7 @@ export function MapView({ center, origin, route, checked = [], nextId, theme, pa
 
 function paddingFor(panel: "left" | "bottom"): PaddingOptions {
   if (panel === "left") return { left: 420 + 24, right: 24, top: 72, bottom: 24 };
-  return { left: 16, right: 16, top: 72, bottom: Math.round(window.innerHeight * 0.42) + 16 };
+  return { left: 16, right: 16, top: 72, bottom: Math.round(window.innerHeight * SHEET_SNAPS[0]) + 16 };
 }
 
 /** Route line: a soft casing under a solid primary line. Idempotent. */

@@ -352,3 +352,22 @@
   .maplibregl-ctrl-group { border-radius: 12px !important; overflow: hidden; }
   .maplibregl-ctrl-attrib { font-size: 10px; }
 }
+
+/*
+ * Unlayered on purpose: MapLibre's own stylesheet is unlayered, so a rule in
+ * @layer components would lose to it. On phones the bottom sheet covers the
+ * map's bottom corners, so lift the zoom buttons and credits above it.
+ */
+[data-panel="bottom"] .maplibregl-ctrl-bottom-left,
+[data-panel="bottom"] .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--yk-sheet, 42dvh) + 4px);
+}
+
+/* Credits in our colours instead of MapLibre's white box, in both themes. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: color-mix(in oklch, var(--background) 90%, transparent);
+  color: var(--muted-foreground);
+}
+.maplibregl-ctrl-attrib a { color: var(--foreground); }
+.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }

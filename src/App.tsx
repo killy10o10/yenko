@@ -158,8 +158,8 @@ export function App() {
 
   const hoodOf = useMemo(() => hoodResolver(data?.hoods), [data]);
 
-  // Swap straight lines for real streets, one request at a time (fair use),
-  // the highlighted route first.
+  // Swap straight lines for real streets, one request at a time and at least
+  // a second apart (routeOnStreets paces them), the highlighted route first.
   const routeKey = s.routes.map((r) => r.id).join("|");
   useEffect(() => {
     let cancelled = false;

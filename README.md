@@ -25,13 +25,18 @@ didn't know enough backend to make the rest work.
 I still don't have money to burn on APIs. So this version is built around one
 rule: **it costs me nothing to run until it earns something.**
 
-- **No Google.** Places come from OpenStreetMap, routing from open routers, map
-  tiles from a free vector tile host, geocoding from Nominatim or Photon.
+- **No Google.** Places come from OpenStreetMap, street paths from the free
+  FOSSGIS router, and map tiles from OpenFreeMap. There's no address search
+  yet: you start from your GPS or a tap on the map. When search comes, it'll
+  use Nominatim or Photon.
 - **No backend, yet.** The whole app is a static PWA. Each city's places ship as
   one JSON file the app caches for offline use. Accounts, leaderboards and shared
   routes come later on a free tier.
-- **Built for the phones people actually have.** Small bundle, vector tiles,
-  offline-first, fine on a GH₵600 Android with a 1 GB bundle.
+- **Built for the phones people actually have.** It isn't tiny: the first
+  visit downloads a little under 1 MB, mostly MapLibre and the Accra places
+  file. After that the app and city data load from the phone's cache, the map
+  is vector tiles, and it runs fine on a GHS 600 Android with a 1 GB data
+  bundle.
 
 The full free stack, with limits and fallbacks, is in
 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Why I chose each thing is in
@@ -146,4 +151,7 @@ hear what it got wrong.
 
 ## Licence
 
-Code is MIT. Map data is © OpenStreetMap contributors, under the ODbL.
+Code is MIT. Map data is © OpenStreetMap contributors, under the ODbL. Map
+tiles come from OpenFreeMap and street paths from the FOSSGIS routing servers;
+the map credits both, with a "Fix the map" link so you can correct what's
+wrong in OpenStreetMap itself.
